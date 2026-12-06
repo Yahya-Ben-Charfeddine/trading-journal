@@ -29,4 +29,9 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
+    @ExceptionHandler(InvalidCredentialException.class)
+    public ProblemDetail customExceptionHandler(InvalidCredentialException e){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED,e.getMessage());
+    }
+
 }
