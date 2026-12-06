@@ -30,8 +30,12 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(InvalidCredentialException.class)
-    public ProblemDetail customExceptionHandler(InvalidCredentialException e){
+    public ProblemDetail handleInvalidCredentials(InvalidCredentialException e){
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED,e.getMessage());
+    }
+    @ExceptionHandler(UserNotFoundException.class)
+    public ProblemDetail userNotFoundExceptionHandler(UserNotFoundException e){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND,e.getMessage());
     }
 
 }
