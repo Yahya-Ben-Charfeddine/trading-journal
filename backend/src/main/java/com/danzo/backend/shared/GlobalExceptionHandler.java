@@ -38,4 +38,9 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND,e.getMessage());
     }
 
+    @ExceptionHandler(SetupAlreadyExistsException.class)
+    public ProblemDetail setupAlreadyExistsExceptionHandler(SetupAlreadyExistsException e){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
 }
