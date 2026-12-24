@@ -43,4 +43,17 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
+    @ExceptionHandler(AccountNotFoundException.class)
+    public ProblemDetail accountNotFoundExceptionHandler(AccountNotFoundException e){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+    @ExceptionHandler(SetupNotFoundException.class)
+    public ProblemDetail setupNotFoundExceptionHandler(SetupNotFoundException e){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+    @ExceptionHandler(InvalidStopException.class)
+    public ProblemDetail invalidStopExceptionHandler(InvalidStopException e){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
 }
