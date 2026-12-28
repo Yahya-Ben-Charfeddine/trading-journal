@@ -121,4 +121,12 @@ public class TradeService {
         Trade trade = findOwnTrade(userId,tradeId);
         tradeRepo.delete(trade);
     }
+    public TradeResponse update(Long userId, Long tradeId, UpdateTradeRequest request){
+        Trade trade = findOwnTrade(userId,tradeId);
+        checkSetupBelongsToUser(request.setupId(),userId);
+        checkStop(request.direction(),request.entryPrice(),trade.getInitialStopPrice());
+        trade.update(request.setupId(), request.symbol().trim().toUpperCase(Locale.ROOT), request.direction(),request.quantity(),request.entryPrice(),request.currentStopPrice(),
+                request.feesCents(), request.openedAt(),request.emotion(), request.notes(), request.mistakes());
+        return toResponse(trade);
+    }
 }

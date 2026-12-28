@@ -93,5 +93,23 @@ public class Trade {
         this.mistakes = mistakes == null ? new HashSet<>() : new HashSet<>(mistakes);
         this.currentStopPrice = initialStopPrice;
     }
+    public void update(Long setupId, String symbol, Direction direction, BigDecimal quantity,
+                       BigDecimal entryPrice, BigDecimal currentStopPrice, Long feesCents,
+                       Instant openedAt, Emotion emotion, String notes, Set<Mistake> mistakes){
+        this.setupId = setupId;
+        this.symbol = symbol;
+        this.direction = direction;
+        this.quantity = quantity;
+        this.entryPrice = entryPrice;
+        this.currentStopPrice = currentStopPrice;
+        this.feesCents = feesCents == null ? 0L : feesCents;
+        this.openedAt = openedAt;
+        this.emotion = emotion;
+        this.notes = notes;
+        this.mistakes.clear();
+        if (mistakes != null) {
+            this.mistakes.addAll(mistakes);
+        }
+    }
 }
 

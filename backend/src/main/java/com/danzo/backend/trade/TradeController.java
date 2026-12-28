@@ -43,4 +43,12 @@ public class TradeController {
         tradeService.delete(userId, tradeId);
         return ResponseEntity.noContent().build();
     }
+    @PutMapping("/trades/{tradeId}")
+    public ResponseEntity<TradeResponse> updateTrade(@Valid @RequestBody UpdateTradeRequest request,
+                                                     @PathVariable Long tradeId,
+                                                     @AuthenticationPrincipal Jwt jwt){
+        Long userId = Long.valueOf(jwt.getSubject());
+        TradeResponse response = tradeService.update(userId,tradeId,request);
+        return new ResponseEntity<>(response,HttpStatus.OK);
+    }
 }
