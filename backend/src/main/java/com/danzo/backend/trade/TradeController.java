@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/accounts/{accountId}/trades")
+@RequestMapping("/api")
 public class TradeController {
     private final TradeService tradeService;
 
@@ -18,7 +18,7 @@ public class TradeController {
         this.tradeService = tradeService;
     }
 
-    @PostMapping
+    @PostMapping("/accounts/{accountId}/trades")
     public ResponseEntity<TradeResponse> createTrade(
             @PathVariable Long accountId,
             @RequestBody @Valid CreateTradeRequest request,
@@ -29,12 +29,18 @@ public class TradeController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-    @GetMapping
+    @GetMapping("/accounts/{accountId}/trades")
     public ResponseEntity<List<TradeResponse>> listTrades(
             @PathVariable Long accountId,
             @AuthenticationPrincipal Jwt jwt
     ) {
         Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(tradeService.list(userId, accountId));
+    }
+    @DeleteMapping("/trades/{tradeId}")
+    public ResponseEntity<Void> deleteTrade(@PathVariable Long tradeId, @AuthenticationPrincipal Jwt jwt) {
+        Long userId = Long.valueOf(jwt.getSubject());
+        tradeService.delete(userId, tradeId);
+        return ResponseEntity.noContent().build();
     }
 }

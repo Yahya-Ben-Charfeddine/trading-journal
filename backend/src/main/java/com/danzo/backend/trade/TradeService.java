@@ -5,6 +5,7 @@ import com.danzo.backend.setup.SetupRepo;
 import com.danzo.backend.shared.AccountNotFoundException;
 import com.danzo.backend.shared.InvalidStopException;
 import com.danzo.backend.shared.SetupNotFoundException;
+import com.danzo.backend.shared.TradeNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -107,5 +108,17 @@ public class TradeService {
                 trade.getEmotion(),
                 Set.copyOf(trade.getMistakes()) 
         );
+    }
+    private Trade findOwnTrade(Long userId, Long tradeId) {
+
+        Trade trade = tradeRepo.findById(tradeId).orElseThrow(()-> new TradeNotFoundException());
+        if(tradingAccountRepo.findByIdAndUserId(trade.getAccountId(),userId).isEmpty()){
+            throw new TradeNotFoundException();
+        }
+        return trade;
+    }
+    public void delete(Long userId, Long tradeId){
+        Trade trade = findOwnTrade(userId,tradeId);
+        tradeRepo.delete(trade);
     }
 }
