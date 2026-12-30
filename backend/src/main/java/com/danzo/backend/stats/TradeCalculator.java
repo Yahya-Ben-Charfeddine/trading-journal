@@ -13,4 +13,19 @@ public class TradeCalculator {
         long pnlRounded = pnlInCents.setScale(0, RoundingMode.HALF_EVEN).longValueExact();
         return pnlRounded - feesCents;
     }
+    public static BigDecimal initialRiskCents(BigDecimal quantity, BigDecimal entry, BigDecimal initialStop) {
+        if(!(initialStop == null)){
+            return (entry.subtract(initialStop)).abs().multiply(quantity).multiply(BigDecimal.valueOf(100));
+        }
+        return null;
+
+    }
+
+    public static BigDecimal rMultiple(long pnlCents, BigDecimal initialRiskCents) {
+        if (initialRiskCents==null){
+            return null;
+        }
+        return BigDecimal.valueOf(pnlCents).divide(initialRiskCents,3,RoundingMode.HALF_EVEN);
+
+    }
 }

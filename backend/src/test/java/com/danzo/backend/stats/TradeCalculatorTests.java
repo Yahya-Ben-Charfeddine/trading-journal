@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 public class TradeCalculatorTests {
     @Test
@@ -29,4 +30,34 @@ public class TradeCalculatorTests {
         assertEquals(2,pnl);
     }
 
+    @Test
+    void riskOfLongTrade() {
+        BigDecimal risk = TradeCalculator.initialRiskCents(new BigDecimal("50"), new BigDecimal("100"), new BigDecimal("98"));
+        assertEquals(new BigDecimal("10000"), risk);
+    }
+
+    @Test
+    void riskOfShortTrade() {
+        BigDecimal risk = TradeCalculator.initialRiskCents(new BigDecimal("50"), new BigDecimal("100"), new BigDecimal("102"));
+        assertEquals(new BigDecimal("10000"), risk);
+    }
+
+    @Test
+    void winningTradeHasPositiveR() {
+        BigDecimal r = TradeCalculator.rMultiple(19800, new BigDecimal("10000"));
+        assertEquals(new BigDecimal("1.980"), r);
+    }
+
+    @Test
+    void losingTradeHasNegativeR() {
+        BigDecimal r = TradeCalculator.rMultiple(-10200, new BigDecimal("10000"));
+        assertEquals(new BigDecimal("-1.020"), r);
+    }
+
+    @Test
+    void noStopMeansNoR() {
+        BigDecimal risk = TradeCalculator.initialRiskCents(new BigDecimal("50"), new BigDecimal("100"), null);
+        assertNull(risk);
+        assertNull(TradeCalculator.rMultiple(19800, risk));
+    }
 }
