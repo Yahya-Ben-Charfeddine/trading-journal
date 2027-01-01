@@ -60,4 +60,20 @@ public class TradeCalculatorTests {
         assertNull(risk);
         assertNull(TradeCalculator.rMultiple(19800, risk));
     }
+
+    @Test
+    void riskInPercent() {
+        BigDecimal risk = TradeCalculator.riskPct(new BigDecimal("10000"), 1000000);
+        assertEquals(new BigDecimal("1.00"), risk);
+    }
+
+    @Test
+    void noStopMeansNoRiskPct() {
+        assertNull(TradeCalculator.riskPct(null, 1000000));
+    }
+
+    @Test
+    void emptyAccountMeansNoRiskPct() {
+        assertNull(TradeCalculator.riskPct(new BigDecimal("10000"), 0));
+    }
 }

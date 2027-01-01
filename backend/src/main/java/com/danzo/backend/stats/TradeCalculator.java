@@ -28,4 +28,13 @@ public class TradeCalculator {
         return BigDecimal.valueOf(pnlCents).divide(initialRiskCents,3,RoundingMode.HALF_EVEN);
 
     }
+    public static BigDecimal riskPct(BigDecimal initialRiskCents, long balanceCents) {
+        if(initialRiskCents == null){
+            return null;
+        }
+        if(balanceCents <= 0){
+            return null;
+        }
+        return initialRiskCents.multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(balanceCents),2,RoundingMode.HALF_EVEN);
+    }
 }
