@@ -122,6 +122,9 @@ public class TradeService {
         Trade trade = findOwnTrade(userId,tradeId);
         checkSetupBelongsToUser(request.setupId(),userId);
         checkStop(request.direction(),request.entryPrice(),trade.getInitialStopPrice());
+        if (trade.getClosedAt() != null && request.openedAt().isAfter(trade.getClosedAt())) {
+            throw new InvalidCloseDateException();
+        }
         trade.update(request.setupId(), request.symbol().trim().toUpperCase(Locale.ROOT), request.direction(),request.quantity(),request.entryPrice(),request.currentStopPrice(),
                 request.feesCents(), request.openedAt(),request.emotion(), request.notes(), request.mistakes());
         return toResponse(trade);

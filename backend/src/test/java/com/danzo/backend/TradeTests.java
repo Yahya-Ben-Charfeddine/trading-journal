@@ -156,6 +156,35 @@ class TradeTests {
         send(HttpMethod.POST, tradeOfA + "/close", tokenB, close(104, "2026-12-21T10:00:00Z")).andExpect(status().isNotFound());
     }
 
+    @Test
+    void editingClosedTradeRecalculatesProfitAndR() throws Exception {
+        String myTrade = createTrade();
+        send(HttpMethod.POST, myTrade + "/close", tokenA, close(104, "2026-12-21T10:00:00Z")).andExpect(status().isOk());
+
+        send(HttpMethod.PUT, myTrade, tokenA, trade("LONG", 102, 98, null))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pnlCents").value(9800))
+                .andExpect(jsonPath("$.rMultiple").value(0.49));
+    }
+
+    @Test
+    void editingOpenTradeKeepsProfitEmpty() throws Exception {
+        String myTrade = createTrade();
+
+        send(HttpMethod.PUT, myTrade, tokenA, trade("LONG", 102, 98, null))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pnlCents").isEmpty());
+    }
+
+    @Test
+    void openingDateCannotMoveAfterClosingDate() throws Exception {
+        String myTrade = createTrade();
+        send(HttpMethod.POST, myTrade + "/close", tokenA, close(104, "2026-12-21T10:00:00Z")).andExpect(status().isOk());
+
+        String laterOpening = trade("LONG", 100, 98, null).replace("2026-12-20", "2026-12-22");
+        send(HttpMethod.PUT, myTrade, tokenA, laterOpening).andExpect(status().isBadRequest());
+    }
+
     // ---------- Helpers ----------
 
     // Registers a new user and returns the login token

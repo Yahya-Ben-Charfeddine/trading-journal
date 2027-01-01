@@ -111,6 +111,9 @@ public class Trade {
         if (mistakes != null) {
             this.mistakes.addAll(mistakes);
         }
+        if (closedAt != null) {
+            calculateResult();
+        }
     }
     public void close(BigDecimal exitPrice, Instant closedAt) {
         this.exitPrice = exitPrice;
