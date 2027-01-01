@@ -111,6 +111,51 @@ class TradeTests {
         send(HttpMethod.PUT, myTrade, tokenA, trade("LONG", 100, 98, setupOfB)).andExpect(status().isNotFound());
     }
 
+    // ---------- Closing trades ----------
+
+    @Test
+    void closeTradeCalculatesProfitAndR() throws Exception {
+        String myTrade = createTrade();
+
+        send(HttpMethod.POST, myTrade + "/close", tokenA, close(104, "2026-12-21T10:00:00Z"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.exitPrice").value(104))
+                .andExpect(jsonPath("$.pnlCents").value(19800))
+                .andExpect(jsonPath("$.rMultiple").value(1.98));
+    }
+
+    @Test
+    void closeTradeWithoutStopHasNoR() throws Exception {
+        Long id = idOf(send(HttpMethod.POST, tradesOfA, tokenA, trade("LONG", 100, null, null)));
+
+        send(HttpMethod.POST, "/api/trades/" + id + "/close", tokenA, close(104, "2026-12-21T10:00:00Z"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pnlCents").value(19800))
+                .andExpect(jsonPath("$.rMultiple").isEmpty());
+    }
+
+    @Test
+    void closingTwiceReturns409() throws Exception {
+        String myTrade = createTrade();
+        send(HttpMethod.POST, myTrade + "/close", tokenA, close(104, "2026-12-21T10:00:00Z")).andExpect(status().isOk());
+
+        send(HttpMethod.POST, myTrade + "/close", tokenA, close(90, "2026-12-22T10:00:00Z")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void closingBeforeOpeningReturns400() throws Exception {
+        String myTrade = createTrade();
+
+        send(HttpMethod.POST, myTrade + "/close", tokenA, close(104, "2026-12-19T10:00:00Z")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void otherUserCannotCloseTrade() throws Exception {
+        String tradeOfA = createTrade();
+
+        send(HttpMethod.POST, tradeOfA + "/close", tokenB, close(104, "2026-12-21T10:00:00Z")).andExpect(status().isNotFound());
+    }
+
     // ---------- Helpers ----------
 
     // Registers a new user and returns the login token
@@ -139,11 +184,17 @@ class TradeTests {
         return "/api/trades/" + idOf(send(HttpMethod.POST, tradesOfA, tokenA, trade("LONG", 100, 98, null)));
     }
 
-    private String trade(String direction, int entry, int stop, Long setupId) {
+    private String trade(String direction, int entry, Integer stop, Long setupId) {
         return """
                 {"symbol": " aapl ", "direction": "%s", "quantity": 50, "entryPrice": %d, "initialStopPrice": %d,
                  "setupId": %s, "feesCents": 200, "openedAt": "2026-12-20T10:00:00Z"}
                 """.formatted(direction, entry, stop, setupId);
+    }
+
+    private String close(int exitPrice, String closedAt) {
+        return """
+                {"exitPrice": %d, "closedAt": "%s"}
+                """.formatted(exitPrice, closedAt);
     }
 
     private Long idOf(ResultActions result) throws Exception {

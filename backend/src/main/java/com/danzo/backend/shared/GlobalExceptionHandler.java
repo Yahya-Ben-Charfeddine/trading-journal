@@ -61,4 +61,14 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
+    @ExceptionHandler(TradeAlreadyClosedException.class)
+    public ProblemDetail tradeAlreadyClosedExceptionHandler(TradeAlreadyClosedException e){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(InvalidCloseDateException.class)
+    public ProblemDetail invalidCloseDateExceptionHandler(InvalidCloseDateException e){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
 }

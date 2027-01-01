@@ -1,5 +1,6 @@
 package com.danzo.backend.trade;
 
+import com.danzo.backend.stats.TradeCalculator;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -110,6 +111,17 @@ public class Trade {
         if (mistakes != null) {
             this.mistakes.addAll(mistakes);
         }
+    }
+    public void close(BigDecimal exitPrice, Instant closedAt) {
+        this.exitPrice = exitPrice;
+        this.closedAt = closedAt;
+        calculateResult();
+    }
+
+    private void calculateResult() {
+        this.pnlCents = TradeCalculator.pnlCents(getDirection(),getQuantity(),getEntryPrice(),getExitPrice(),getFeesCents());
+        BigDecimal risk = TradeCalculator.initialRiskCents(getQuantity(),getEntryPrice(),getInitialStopPrice());
+        this.rMultiple = TradeCalculator.rMultiple(getPnlCents(),risk);
     }
 }
 

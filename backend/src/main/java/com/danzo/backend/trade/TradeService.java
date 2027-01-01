@@ -2,10 +2,7 @@ package com.danzo.backend.trade;
 
 import com.danzo.backend.account.TradingAccountRepo;
 import com.danzo.backend.setup.SetupRepo;
-import com.danzo.backend.shared.AccountNotFoundException;
-import com.danzo.backend.shared.InvalidStopException;
-import com.danzo.backend.shared.SetupNotFoundException;
-import com.danzo.backend.shared.TradeNotFoundException;
+import com.danzo.backend.shared.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -127,6 +124,17 @@ public class TradeService {
         checkStop(request.direction(),request.entryPrice(),trade.getInitialStopPrice());
         trade.update(request.setupId(), request.symbol().trim().toUpperCase(Locale.ROOT), request.direction(),request.quantity(),request.entryPrice(),request.currentStopPrice(),
                 request.feesCents(), request.openedAt(),request.emotion(), request.notes(), request.mistakes());
+        return toResponse(trade);
+    }
+    public TradeResponse close(Long userId, Long tradeId, CloseTradeRequest request){
+        Trade trade = findOwnTrade(userId,tradeId);
+        if(trade.getClosedAt()!=null){
+            throw new TradeAlreadyClosedException();
+        }
+        if(request.closedAt().isBefore(trade.getOpenedAt())){
+            throw new InvalidCloseDateException();
+        }
+        trade.close(request.exitPrice(),request.closedAt());
         return toResponse(trade);
     }
 }

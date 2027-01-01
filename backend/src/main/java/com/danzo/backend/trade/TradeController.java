@@ -51,4 +51,14 @@ public class TradeController {
         TradeResponse response = tradeService.update(userId,tradeId,request);
         return new ResponseEntity<>(response,HttpStatus.OK);
     }
+    @PostMapping("/trades/{tradeId}/close")
+    public ResponseEntity<TradeResponse> closeTrade(@Valid @RequestBody CloseTradeRequest request,
+                                           @PathVariable Long tradeId,
+                                           @AuthenticationPrincipal Jwt jwt){
+        Long userId = Long.valueOf(jwt.getSubject());
+        TradeResponse response = tradeService.close(userId, tradeId, request);
+        return ResponseEntity.ok(response);
+
+
+    }
 }
