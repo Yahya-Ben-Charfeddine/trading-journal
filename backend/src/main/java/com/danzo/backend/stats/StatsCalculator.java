@@ -9,7 +9,6 @@ public class StatsCalculator {
         if(trades.isEmpty()){
             return null;
         }
-        // number of trades with a profit, times 100, divided by number of all trades (2 decimals)
         BigDecimal profitableTrades = BigDecimal.ZERO;
         for (ClosedTrade trade : trades) {
             if ((trade != null) && trade.pnlCents() > 0) {
