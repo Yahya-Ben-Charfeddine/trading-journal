@@ -1,12 +1,12 @@
 package com.danzo.backend.stats;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/accounts/{accountId}/stats")
@@ -20,9 +20,11 @@ public class StatsController {
     @GetMapping
     public ResponseEntity<StatsResponse> getStats(
             @PathVariable Long accountId,
-            @AuthenticationPrincipal Jwt jwt
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
     ) {
         Long userId = Long.valueOf(jwt.getSubject());
-        return ResponseEntity.ok(statsService.getStats(userId, accountId));
+        return ResponseEntity.ok(statsService.getStats(userId, accountId,from,to));
     }
 }

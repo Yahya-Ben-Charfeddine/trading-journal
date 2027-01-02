@@ -2,11 +2,17 @@ package com.danzo.backend.stats;
 
 import com.danzo.backend.account.TradingAccountRepo;
 import com.danzo.backend.shared.AccountNotFoundException;
+import com.danzo.backend.shared.InvalidPeriodException;
+import com.danzo.backend.shared.UserNotFoundException;
 import com.danzo.backend.trade.Trade;
 import com.danzo.backend.trade.TradeRepo;
+import com.danzo.backend.user.User;
+import com.danzo.backend.user.UserRepo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,22 +21,32 @@ import java.util.List;
 public class StatsService {
     private final TradeRepo tradeRepo;
     private final TradingAccountRepo tradingAccountRepo;
+    private final UserRepo userRepo;
 
-    public StatsService(TradeRepo tradeRepo, TradingAccountRepo tradingAccountRepo) {
+    public StatsService(TradeRepo tradeRepo, TradingAccountRepo tradingAccountRepo, UserRepo userRepo) {
         this.tradeRepo = tradeRepo;
         this.tradingAccountRepo = tradingAccountRepo;
+        this.userRepo = userRepo;
     }
 
-    public StatsResponse getStats(Long userId, Long accountId) {
+    public StatsResponse getStats(Long userId, Long accountId, LocalDate from , LocalDate to) {
+        if((from!=null && to!=null) && from.isAfter(to)){
+            throw new InvalidPeriodException();
+        }
         if (tradingAccountRepo.findByIdAndUserId(accountId, userId).isEmpty()) {
             throw new AccountNotFoundException();
         }
+        User user = userRepo.findById(userId).orElseThrow(()->new UserNotFoundException());
+        Period period =  Period.of(from,to, ZoneId.of(user.getTimezone()));
 
         List<ClosedTrade> closedTrades = new ArrayList<>();
         long totalPnlCents = 0;
         int tradesWithoutStop = 0;
 
         for (Trade trade : tradeRepo.findAllByAccountIdAndClosedAtIsNotNullOrderByClosedAtAsc(accountId)) {
+            if (!period.contains(trade.getClosedAt())) {
+                continue;
+            }
             closedTrades.add(new ClosedTrade(trade.getPnlCents(), trade.getRMultiple()));
             totalPnlCents += trade.getPnlCents();
             if (trade.getRMultiple() == null) {
