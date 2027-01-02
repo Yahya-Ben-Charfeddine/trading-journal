@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 
 @RestController
-@RequestMapping("/api/accounts/{accountId}/stats")
+@RequestMapping("/api/accounts/{accountId}")
 public class StatsController {
     private final StatsService statsService;
 
@@ -17,7 +17,7 @@ public class StatsController {
         this.statsService = statsService;
     }
 
-    @GetMapping
+    @GetMapping("/stats")
     public ResponseEntity<StatsResponse> getStats(
             @PathVariable Long accountId,
             @AuthenticationPrincipal Jwt jwt,
@@ -26,5 +26,15 @@ public class StatsController {
     ) {
         Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(statsService.getStats(userId, accountId,from,to));
+    }
+    @GetMapping("/equity-curve")
+    public ResponseEntity<EquityCurveResponse> getEquityCurve(
+            @PathVariable Long accountId,
+            @AuthenticationPrincipal Jwt jwt
+            ){
+        Long userId = Long.valueOf(jwt.getSubject());
+        return ResponseEntity.ok(statsService.getEquityCurve(userId,accountId));
+
+
     }
 }

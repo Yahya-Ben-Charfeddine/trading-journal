@@ -3,6 +3,7 @@ package com.danzo.backend.stats;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class EquityCalculator {
@@ -17,19 +18,20 @@ public class EquityCalculator {
         return curve;
     }
     public static BigDecimal maxDrawdownPct(List<Long> curve) {
-        long peak = curve.get(0);
-        BigDecimal max = BigDecimal.ZERO;
+        return Collections.max(drawdownsPct(curve));
 
-        for (long balance : curve) {
+    }
+    public static List<BigDecimal> drawdownsPct(List<Long> curve){
+        long peak = curve.get(0);
+        List<BigDecimal> drawdownsPoints = new ArrayList<>();
+        for(long balance : curve){
             if(balance >= peak){
                 peak = balance;
             }
             BigDecimal drop = BigDecimal.valueOf((peak-balance)*100).divide(BigDecimal.valueOf(peak),2, RoundingMode.HALF_EVEN);
-            if(drop.compareTo(max) > 0 ){
-                max = drop;
-            }
+            drawdownsPoints.add(drop);
         }
-        return max;
+        return drawdownsPoints;
     }
 
 }

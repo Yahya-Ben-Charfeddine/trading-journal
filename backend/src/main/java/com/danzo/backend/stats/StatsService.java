@@ -1,5 +1,6 @@
 package com.danzo.backend.stats;
 
+import com.danzo.backend.account.TradingAccount;
 import com.danzo.backend.account.TradingAccountRepo;
 import com.danzo.backend.shared.AccountNotFoundException;
 import com.danzo.backend.shared.InvalidPeriodException;
@@ -11,6 +12,7 @@ import com.danzo.backend.user.UserRepo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -65,4 +67,29 @@ public class StatsService {
                 StatsCalculator.profitFactor(closedTrades)
         );
     }
+    public EquityCurveResponse getEquityCurve(Long userId, Long accountId){
+        TradingAccount account = tradingAccountRepo.findByIdAndUserId(accountId, userId)
+                .orElseThrow(() -> new AccountNotFoundException());
+        List<Trade> trades = tradeRepo.findAllByAccountIdAndClosedAtIsNotNullOrderByClosedAtAsc(accountId);
+        List<Long> pnls = new ArrayList<>();
+        for (Trade trade : trades) {
+            pnls.add(trade.getPnlCents());
+        }
+        List<Long> curve = EquityCalculator.equityCurve(account.getStartingBalanceCents(), pnls);
+        List<BigDecimal> drawdowns = EquityCalculator.drawdownsPct(curve);
+
+        List<EquityPoint> points = new ArrayList<>();
+        for (int i = 0; i < trades.size(); i++) {
+            points.add(new EquityPoint(
+                    trades.get(i).getClosedAt(),
+                    curve.get(i + 1),
+                    drawdowns.get(i + 1)
+            ));
+        }
+
+        return new EquityCurveResponse(
+                account.getStartingBalanceCents(),
+                EquityCalculator.maxDrawdownPct(curve),
+                points
+        );    }
 }

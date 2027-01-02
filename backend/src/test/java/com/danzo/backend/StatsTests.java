@@ -65,6 +65,37 @@ class StatsTests extends ApiTestBase {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void equityCurveIsSortedByClosingDate() throws Exception {
+        closedTrade(98, 98, "2026-12-23T10:00:00Z");
+        closedTrade(98, 104, "2026-12-21T10:00:00Z");
+
+        send(HttpMethod.GET, accountOfA + "/equity-curve", tokenA, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.startingBalanceCents").value(1000000))
+                .andExpect(jsonPath("$.maxDrawdownPct").value(1.0))
+                .andExpect(jsonPath("$.points.length()").value(2))
+                .andExpect(jsonPath("$.points[0].closedAt").value("2026-12-21T10:00:00Z"))
+                .andExpect(jsonPath("$.points[0].balanceCents").value(1019800))
+                .andExpect(jsonPath("$.points[0].drawdownPct").value(0.0))
+                .andExpect(jsonPath("$.points[1].balanceCents").value(1009600))
+                .andExpect(jsonPath("$.points[1].drawdownPct").value(1.0));
+    }
+
+    @Test
+    void newAccountHasEmptyEquityCurve() throws Exception {
+        send(HttpMethod.GET, accountOfA + "/equity-curve", tokenA, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.startingBalanceCents").value(1000000))
+                .andExpect(jsonPath("$.maxDrawdownPct").value(0.0))
+                .andExpect(jsonPath("$.points.length()").value(0));
+    }
+
+    @Test
+    void otherUserCannotSeeEquityCurve() throws Exception {
+        send(HttpMethod.GET, accountOfA + "/equity-curve", tokenB, null).andExpect(status().isNotFound());
+    }
+
     private void closedTrade(Integer stop, int exitPrice) throws Exception {
         closedTrade(stop, exitPrice, "2026-12-21T10:00:00Z");
     }

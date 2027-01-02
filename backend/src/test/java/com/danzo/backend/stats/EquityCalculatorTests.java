@@ -21,7 +21,7 @@ class EquityCalculatorTests {
         List<Long> curve = EquityCalculator.equityCurve(1_000_000, List.of());
 
         assertEquals(List.of(1_000_000L), curve);
-        assertEquals(BigDecimal.ZERO, EquityCalculator.maxDrawdownPct(curve));
+        assertEquals(new BigDecimal("0.00"), EquityCalculator.maxDrawdownPct(curve));
     }
 
     @Test
