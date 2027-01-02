@@ -32,30 +32,17 @@ public class StatsService {
     }
 
     public StatsResponse getStats(Long userId, Long accountId, LocalDate from , LocalDate to) {
-        if((from!=null && to!=null) && from.isAfter(to)){
-            throw new InvalidPeriodException();
-        }
-        if (tradingAccountRepo.findByIdAndUserId(accountId, userId).isEmpty()) {
-            throw new AccountNotFoundException();
-        }
-        User user = userRepo.findById(userId).orElseThrow(()->new UserNotFoundException());
-        Period period =  Period.of(from,to, ZoneId.of(user.getTimezone()));
-
         List<ClosedTrade> closedTrades = new ArrayList<>();
         long totalPnlCents = 0;
         int tradesWithoutStop = 0;
 
-        for (Trade trade : tradeRepo.findAllByAccountIdAndClosedAtIsNotNullOrderByClosedAtAsc(accountId)) {
-            if (!period.contains(trade.getClosedAt())) {
-                continue;
-            }
+        for (Trade trade : closedTradesInPeriod(userId, accountId, from, to)) {
             closedTrades.add(new ClosedTrade(trade.getPnlCents(), trade.getRMultiple()));
             totalPnlCents += trade.getPnlCents();
             if (trade.getRMultiple() == null) {
                 tradesWithoutStop++;
             }
         }
-
         return new StatsResponse(
                 closedTrades.size(),
                 tradesWithoutStop,
@@ -92,4 +79,27 @@ public class StatsService {
                 EquityCalculator.maxDrawdownPct(curve),
                 points
         );    }
+
+    private ZoneId zoneOf(Long userId) {
+        User user = userRepo.findById(userId).orElseThrow(()->new UserNotFoundException());
+        return ZoneId.of(user.getTimezone());
+    }
+
+    private List<Trade> closedTradesInPeriod(Long userId, Long accountId, LocalDate from, LocalDate to) {
+        if(from!=null && to!=null && from.isAfter(to)){
+            throw new InvalidPeriodException();
+        }
+        if(tradingAccountRepo.findByIdAndUserId(accountId,userId).isEmpty()){
+            throw new AccountNotFoundException();
+        }
+        Period period=Period.of(from,to,zoneOf(userId));
+        List<Trade> trades = new ArrayList<>();
+        for(Trade trade : tradeRepo.findAllByAccountIdAndClosedAtIsNotNullOrderByClosedAtAsc(accountId)){
+            if(period.contains(trade.getClosedAt())){
+                trades.add(trade);
+            }
+        }
+        return trades;
+
+    }
 }
