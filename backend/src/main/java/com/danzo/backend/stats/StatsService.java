@@ -2,6 +2,8 @@ package com.danzo.backend.stats;
 
 import com.danzo.backend.account.TradingAccount;
 import com.danzo.backend.account.TradingAccountRepo;
+import com.danzo.backend.setup.Setup;
+import com.danzo.backend.setup.SetupRepo;
 import com.danzo.backend.shared.AccountNotFoundException;
 import com.danzo.backend.shared.InvalidPeriodException;
 import com.danzo.backend.shared.UserNotFoundException;
@@ -15,8 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 @Service
 @Transactional(readOnly = true)
@@ -24,11 +25,13 @@ public class StatsService {
     private final TradeRepo tradeRepo;
     private final TradingAccountRepo tradingAccountRepo;
     private final UserRepo userRepo;
+    private final SetupRepo setupRepo;
 
-    public StatsService(TradeRepo tradeRepo, TradingAccountRepo tradingAccountRepo, UserRepo userRepo) {
+    public StatsService(TradeRepo tradeRepo, TradingAccountRepo tradingAccountRepo, UserRepo userRepo, SetupRepo setupRepo) {
         this.tradeRepo = tradeRepo;
         this.tradingAccountRepo = tradingAccountRepo;
         this.userRepo = userRepo;
+        this.setupRepo = setupRepo;
     }
 
     public StatsResponse getStats(Long userId, Long accountId, LocalDate from , LocalDate to) {
@@ -101,5 +104,43 @@ public class StatsService {
         }
         return trades;
 
+    }
+    private String groupOf(Trade trade, BreakdownBy by, ZoneId zone, Map<Long, String> setupNames) {
+        return switch (by) {
+            case SETUP -> setupNames.get(trade.getSetupId());
+            case EMOTION -> trade.getEmotion() == null ? null : trade.getEmotion().name();
+            case WEEKDAY -> trade.getClosedAt().atZone(zone).getDayOfWeek().name();
+        };
+    }
+    public List<BreakdownEntry> getBreakdown(Long userId, Long accountId, BreakdownBy by, LocalDate from, LocalDate to) {
+        ZoneId zone = zoneOf(userId);
+
+        Map<Long, String> setupNames = new HashMap<>();
+        for (Setup setup : setupRepo.findAllByUserId(userId)) {
+            setupNames.put(setup.getId(), setup.getName());
+        }
+
+        Map<String, List<ClosedTrade>> groups = new LinkedHashMap<>();
+        for (Trade trade : closedTradesInPeriod(userId, accountId, from, to)) {
+            String group = groupOf(trade, by, zone, setupNames);
+            groups.computeIfAbsent(group, key -> new ArrayList<>())
+                    .add(new ClosedTrade(trade.getPnlCents(), trade.getRMultiple()));
+        }
+        List<BreakdownEntry> entries = new ArrayList<>();
+        for (Map.Entry<String, List<ClosedTrade>> group : groups.entrySet()) {
+            List<ClosedTrade> trades = group.getValue();
+            long totalPnlCents = 0;
+            for (ClosedTrade trade : trades) {
+                totalPnlCents += trade.pnlCents();
+            }
+            entries.add(new BreakdownEntry(
+                    group.getKey(),
+                    trades.size(),
+                    totalPnlCents,
+                    StatsCalculator.winRatePct(trades),
+                    StatsCalculator.expectancy(trades)
+            ));
+        }
+        return entries;
     }
 }

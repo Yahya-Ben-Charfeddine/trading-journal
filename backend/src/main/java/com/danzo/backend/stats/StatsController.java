@@ -7,6 +7,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/accounts/{accountId}")
@@ -36,5 +37,17 @@ public class StatsController {
         return ResponseEntity.ok(statsService.getEquityCurve(userId,accountId));
 
 
+    }
+
+    @GetMapping("/breakdown")
+    public ResponseEntity<List<BreakdownEntry>> getBreakdown(
+            @PathVariable Long accountId,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam BreakdownBy by,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) {
+        Long userId = Long.valueOf(jwt.getSubject());
+        return ResponseEntity.ok(statsService.getBreakdown(userId, accountId, by, from, to));
     }
 }

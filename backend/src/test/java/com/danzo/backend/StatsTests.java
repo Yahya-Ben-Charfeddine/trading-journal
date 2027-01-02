@@ -96,12 +96,71 @@ class StatsTests extends ApiTestBase {
         send(HttpMethod.GET, accountOfA + "/equity-curve", tokenB, null).andExpect(status().isNotFound());
     }
 
+    @Test
+    void breakdownByEmotion() throws Exception {
+        closedTrade(withEmotion("CALM"), 104, "2026-12-21T10:00:00Z");
+        closedTrade(withEmotion("REVENGE"), 98, "2026-12-22T10:00:00Z");
+        closedTrade(withEmotion("REVENGE"), 98, "2026-12-23T10:00:00Z");
+        closedTrade(98, 104, "2026-12-24T10:00:00Z");
+
+        send(HttpMethod.GET, accountOfA + "/breakdown?by=EMOTION", tokenA, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].group").value("CALM"))
+                .andExpect(jsonPath("$[0].closedTrades").value(1))
+                .andExpect(jsonPath("$[0].winRatePct").value(100.0))
+                .andExpect(jsonPath("$[1].group").value("REVENGE"))
+                .andExpect(jsonPath("$[1].closedTrades").value(2))
+                .andExpect(jsonPath("$[1].totalPnlCents").value(-20400))
+                .andExpect(jsonPath("$[1].winRatePct").value(0.0))
+                .andExpect(jsonPath("$[1].expectancyR").value(-1.02))
+                .andExpect(jsonPath("$[2].group").isEmpty());
+    }
+
+    @Test
+    void breakdownBySetupShowsTheName() throws Exception {
+        closedTrade(trade("LONG", 100, 98, createSetup(tokenA)), 104, "2026-12-21T10:00:00Z");
+
+        send(HttpMethod.GET, accountOfA + "/breakdown?by=SETUP", tokenA, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].group").value("breakout"));
+    }
+
+    @Test
+    void weekdayUsesTheTimezoneOfTheUser() throws Exception {
+        closedTrade(98, 104, "2026-12-25T23:30:00Z");
+
+        send(HttpMethod.GET, accountOfA + "/breakdown?by=WEEKDAY", tokenA, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].group").value("SATURDAY"));
+    }
+
+    @Test
+    void unknownBreakdownReturns400() throws Exception {
+        send(HttpMethod.GET, accountOfA + "/breakdown?by=MOON", tokenA, null).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void otherUserCannotSeeBreakdown() throws Exception {
+        send(HttpMethod.GET, accountOfA + "/breakdown?by=SETUP", tokenB, null).andExpect(status().isNotFound());
+    }
+
+    private String withEmotion(String emotion) {
+        return trade("LONG", 100, 98, null)
+                .replace("\"feesCents\"", "\"emotion\": \"" + emotion + "\", \"feesCents\"");
+    }
+
     private void closedTrade(Integer stop, int exitPrice) throws Exception {
         closedTrade(stop, exitPrice, "2026-12-21T10:00:00Z");
     }
 
     private void closedTrade(Integer stop, int exitPrice, String closedAt) throws Exception {
-        Long id = idOf(send(HttpMethod.POST, tradesOfA, tokenA, trade("LONG", 100, stop, null)));
+        closedTrade(trade("LONG", 100, stop, null), exitPrice, closedAt);
+    }
+
+    private void closedTrade(String trade, int exitPrice, String closedAt) throws Exception {
+        Long id = idOf(send(HttpMethod.POST, tradesOfA, tokenA, trade));
         send(HttpMethod.POST, "/api/trades/" + id + "/close", tokenA, close(exitPrice, closedAt))
                 .andExpect(status().isOk());
     }
